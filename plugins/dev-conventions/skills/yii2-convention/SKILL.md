@@ -1,7 +1,7 @@
 ---
 name: yii2-convention
 description: This skill should be used when generating or reviewing PHP code in a Yii2 (advanced template) application — for example when the user asks to "create a use case", "create a business logic model", "add a Yii2 controller action" for a non-CRUD endpoint, "create a Yii2 module", "add a service class", "change an application config value", "register a component", "follow Yii2 convention", or generates code touching a `backend/modules/**/models`, `frontend/modules/**/models`, `console/modules/**/models`, the corresponding `**/controllers` folder, or any `config/main.php`, `config/main-local.php`, or `environments/` file.
-version: 0.5.0
+version: 0.5.1
 ---
 
 # Yii2 Application Convention
@@ -14,7 +14,9 @@ Defines how Yii2 (advanced template) applications are organized — applications
 The advanced template ships three applications: `backend`, `frontend`, `console`. `common` is not an application; other applications may be added per project (e.g. `api`). Use the alias `@app` to refer to the current application in convention text and paths; when generating code, replace `@app` with the concrete application name (`backend`, `frontend`, etc.) in namespaces and file paths.
 
 ### Configuration
-An application's default configuration lives in `@app/config/main.php` — `backend/config/main.php`, `frontend/config/main.php`, `console/config/main.php`, and so on; defaults shared by every application go in `common/config/main.php`. That is where a new component, module registration, or changed default value belongs.
+An application's default configuration lives in `@app/config/main.php` — `backend/config/main.php`, `frontend/config/main.php`, `console/config/main.php`, and so on. That is where a new component, module registration, or changed default value belongs when it concerns that one application.
+
+A default value used by more than one application — all of them, or just two — goes in `common/config/main.php` instead, declared once. Do not copy the same setting into each application's `main.php`; the copies drift. Only the applications that genuinely differ override the common value in their own `main.php`.
 
 Never modify `main-local.php` under `environments/`. Those files are templates the `init` script copies into each application's `config/` folder, and the copy is a machine-local, gitignored file a developer hand-edits for host-specific values (database credentials, local URLs, debug toggles). A default placed there reaches nobody else's machine and is overwritten the next time `init` runs. Put it in the application's `main.php` instead, and let `main-local.php` override only what genuinely differs per machine.
 
