@@ -1,7 +1,7 @@
 ---
 name: yii2-convention
 description: This skill should be used when generating or reviewing PHP code in a Yii2 (advanced template) application — for example when the user asks to "create a use case", "create a business logic model", "add a Yii2 controller action" for a non-CRUD endpoint, "create a Yii2 module", "add a service class", "follow Yii2 convention", or generates code touching a `backend/modules/**/models`, `frontend/modules/**/models`, `console/modules/**/models`, or the corresponding `**/controllers` folder.
-version: 0.3.0
+version: 0.4.0
 ---
 
 # Yii2 Application Convention
@@ -31,6 +31,11 @@ public function __construct(private MyType $att1, private MyType2 $att2, $config
 ```
 
 This applies to injected collaborators only. A use case's public, request-bound attributes (populated by `load()`, validated by `rules()`) stay plain public properties, not constructor parameters.
+
+### Class references (`::class`)
+Reference a class with PHP's native `::class` constant — `AccessControl::class`, `CollectRewardCalculation::class` — never Yii2's legacy `BaseObject::className()` helper, deprecated since Yii 2.0.14. For an instance, use `$object::class` (PHP8) instead of `$object->className()`.
+
+Do not sweep the codebase for this. Leave existing `::className()` calls untouched in files the current task does not already modify; convert them only in files being changed anyway, as incidental cleanup within that change.
 
 ### Use Case (Business Logic Model)
 A use case — the term used interchangeably with "business logic model" in this codebase — handles exactly one non-CRUD business process behind one API endpoint: an operation that is more than create/read/update/delete on a single entity, typically validating and orchestrating across more than one entity and/or service. Plain single-entity CRUD does not need a use case; expose it directly through Yii2's standard REST/ActiveRecord controller instead.
