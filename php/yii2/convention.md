@@ -147,6 +147,9 @@ class Loyalty_CollectRewardCalculationTest extends Codeception\Test\Unit
 
 ## Controller
 Is group of actions where each actions will use one business logic model.
+It can be a rest controller (`yii\rest\Controller`) or a web controller (`yii\web\Controller`).
+Everything is the same for both — controller name, permission, one action one model, http errors thrown from the controller.
+The only difference is the action method, see "Web controller" below.
 Controller name should be at most 2 words since it will be used as path. Name the container as sub feature.
 E.g. in `loyalty` module, since collect is part of a loyalty, `@app/modules/loyalty/controllers/CollectController.php`
 
@@ -205,5 +208,29 @@ class CollectController extends Controller
         $form->execute();
         return $form;
     }
+}
+```
+
+### Web controller
+Extends `yii\web\Controller`. The `behaviors()` are the same, except the action accepts both verbs (`"calculate" => ["GET", "POST"]`): GET renders the form, POST submits it.
+
+The action returns a rendered view or a redirect, never the model, so `toArray()` is not used. The errors of the business logic model are shown as flash messages.
+```php
+public function actionCalculate()
+{
+    $form = Yii::createObject(CollectRewardCalculation::class);
+    $request = $this->request; // old yii2 use Yii::$app->request
+    if ($request->isPost) {
+        $form->load($request->post(), '');
+        if ($form->execute()) {
+            return $this->redirect(["route"]);
+        }
+        foreach ($form->getErrorSummary(true) as $error) {
+            Yii::$app->session->addFlash("error", $error);
+        }
+    }
+    return $this->render("calculate", [
+        "model" => $form,
+    ]);
 }
 ```
