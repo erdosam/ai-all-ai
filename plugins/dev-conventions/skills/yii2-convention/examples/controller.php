@@ -48,7 +48,7 @@ class CollectController extends Controller
     public function actionCalculate()
     {
         $form = Yii::createObject(CollectRewardCalculation::class);
-        $form->load($this->request->post(), ''); // Empty scenario string since it's a REST API.
+        $form->load($this->request->post(), ''); // Empty form name: a REST client posts the attributes flat.
         // $form->load(Yii::$app->request->post(), ''); // for old Yii2 versions without $this->request.
         $form->execute();
         return $form;

@@ -221,7 +221,7 @@ public function actionCalculate()
     $form = Yii::createObject(CollectRewardCalculation::class);
     $request = $this->request; // old yii2 use Yii::$app->request
     if ($request->isPost) {
-        $form->load($request->post(), '');
+        $form->load($request->post()); // not load($post, '') like the rest controller, the view posts the inputs under the model form name
         if ($form->execute()) {
             return $this->redirect(["route"]);
         }

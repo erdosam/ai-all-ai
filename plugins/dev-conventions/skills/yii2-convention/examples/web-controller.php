@@ -43,7 +43,9 @@ class CollectController extends Controller
         $form = Yii::createObject(CollectRewardCalculation::class);
         $request = $this->request; // Old Yii2: Yii::$app->request
         if ($request->isPost) {
-            $form->load($request->post(), '');
+            // No empty form name here (unlike the REST template): the view
+            // posts its inputs under the model's form name.
+            $form->load($request->post());
             if ($form->execute()) {
                 return $this->redirect(['route']);
             }

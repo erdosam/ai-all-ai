@@ -1,7 +1,7 @@
 ---
 name: yii2-convention
 description: This skill should be used when generating or reviewing PHP code in a Yii2 (advanced template) application — for example when the user asks to "create a use case", "create a business logic model", "add a Yii2 controller action" for a non-CRUD endpoint, "add a web controller", "render a view", "show a form with flash errors", "create a Yii2 module", "add a service class", "call a vendor/third-party API", "upload to cloud storage", "change an application config value", "register a component", "follow Yii2 convention", or generates code touching a `backend/modules/**/models`, `frontend/modules/**/models`, `console/modules/**/models`, the corresponding `**/controllers`, `**/services`, or `**/views` folder, or any `config/main.php`, `config/main-local.php`, or `environments/` file.
-version: 0.7.0
+version: 0.7.1
 ---
 
 # Yii2 Application Convention
@@ -100,13 +100,13 @@ Groups actions where each action uses exactly one use case. These rules hold for
 
 - Name controllers with at most 2 words, since the name becomes a URL path segment; name it after the sub-feature (e.g. `CollectController` inside the `loyalty` module).
 - Guard every action with an `AccessControl` rule using permission name `@app[_<module-name>[_<sub-module-name>[..]]]:<controller-name>::<action-name>` (e.g. `frontend_loyalty:collect::calculate`), and declare the action's allowed verbs in `VerbFilter`.
-- Build the use case with `Yii::createObject()` and load request data with `load($data, "")` — empty scenario string.
+- Build the use case with `Yii::createObject()` and populate it with `load()`. The form name argument differs by controller type — see below.
 - Owns all HTTP-level error handling: the controller is the only place allowed to throw `yii\web\HttpException` (or a subclass, e.g. `NotFoundHttpException`) when an action needs to surface a specific HTTP status.
 
 Only the action body differs between a REST and a web controller.
 
 #### REST controller (`yii\rest\Controller`)
-The action answers with a payload. Build the model, `load($this->request->post(), "")`, call `execute()`, and return the model — Yii2 serializes it through `toArray()`. The action never renders a view.
+The action answers with a payload. Build the model, `load($this->request->post(), "")` — empty form name, since a REST client posts the attributes flat — call `execute()`, and return the model — Yii2 serializes it through `toArray()`. The action never renders a view.
 
 Generate REST controllers following `examples/controller.php`.
 
@@ -116,7 +116,7 @@ The action answers with a rendered view or a redirect, never the model, so `toAr
 Action body:
 
 1. Build the use case with `Yii::createObject()`.
-2. Only on POST (`$this->request->isPost`; old Yii2 without `$this->request`: `Yii::$app->request`), `load($request->post(), "")` and call `execute()`.
+2. Only on POST (`$this->request->isPost`; old Yii2 without `$this->request`: `Yii::$app->request`), `load($request->post())` and call `execute()`. No empty form name here, unlike a REST action: the view posts its inputs under the model's form name (`CollectRewardCalculation[attribute1]`), which is what `load()` expects by default.
 3. `execute()` returned `true` → `return $this->redirect([...])`.
 4. `execute()` returned `false` → push every message from `$form->getErrorSummary(true)` into the session with `Yii::$app->session->addFlash("error", $message)`, then fall through to the render.
 5. Otherwise — a GET, or a POST that failed — `return $this->render("<view>", ["model" => $form]);`
