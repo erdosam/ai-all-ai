@@ -13,6 +13,61 @@ The module folder format is `@app[/modules/<MODULE-NAME>[/modules/<SUB-MODULE-NA
 ## Service
 Is a class that handle non business logic. Such as storing file to cloud storage, sending request to vendor APIs, etc.
 
+A method that returns a result from a vendor, e.g. `fetchSomethingFromVendor()`, must return a 3-tupple:
+`[bool $success, mixed $result, int $statusCode]`.
+- `$success` is `true` when the call succeeded, `false` when it failed.
+- `$result` is the decoded response payload when it succeeded, the error message when it failed.
+- `$statusCode` is the vendor http status code, taken from the response when it succeeded and from the thrown exception's response when it failed.
+
+The method never throws, it catches, logs with `Yii::error($errMessage, "service")`, and returns the failure tupple.
+The caller always destructures the same three positions:
+```php
+[$ok, $data, $statusCode] = $this->vendorService->fetchSomethingFromVendor($params);
+```
+The vendor status code is only reported. The business logic model decides whether a failed call is a business error (`addError()`), and the controller decides the http status of the endpoint.
+
+Example and format of the service class:
+```php
+namespace frontend\modules\loyalty\services;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\BadResponseException;
+use Yii;
+use yii\base\BaseObject;
+class RewardService extends BaseObject
+{
+    public $baseUrl;
+    private $client;
+    public function __construct(private OtherService $otherService, $config = [])
+    {
+        parent::__construct($config);
+        $this->client = new Client([
+            "http_errors" => true,
+            "base_uri" => $this->baseUrl,
+        ]);
+    }
+    public function fetchSomethingFromVendor($params)
+    {
+        $statusCode = 500;
+        try {
+            $response = $this->client->post('/some/path/to/fetch', [
+                'headers' => ['Content-Type' => 'application/json'],
+                'json' => $params, // or `body` depends on the vendor doc
+            ]);
+            $data = $this->validateResponse($response);
+            return [true, $data, $response->getStatusCode()];
+        } catch (BadResponseException $exc) {
+            $statusCode = $exc->getResponse()->getStatusCode();
+            $errMessage = $exc->getMessage();
+        } catch (\Exception $exc) {
+            $errMessage = $exc->getMessage();
+        }
+        Yii::error($errMessage, "service");
+
+        return [false, $errMessage, $statusCode];
+    }
+}
+```
+
 ## Business Logic Model
 Will be used as a class that handle one and only one business model.
 The model must be in `@app[/modules/<MODULE-NAME>[/modules/<SUB-MODULE-NAME>[..]]]/models/` folder.

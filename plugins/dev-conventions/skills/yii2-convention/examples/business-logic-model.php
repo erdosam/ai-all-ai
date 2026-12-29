@@ -62,6 +62,18 @@ class CollectRewardCalculation extends Model
 
     private function subProcess1()
     {
+        // A service method that returns a result from a vendor returns a
+        // 3-tuple: [bool $success, mixed $result, int $statusCode].
+        [$ok, $result, $statusCode] = $this->rewardService->fetchSomethingFromVendor([
+            'attribute1' => $this->attribute1,
+        ]);
+        if (!$ok) {
+            // The vendor's status code is context for the message, not the
+            // endpoint's status — only the controller decides that.
+            throw new Exception("reward vendor call failed ($statusCode): $result");
+        }
+
+        // ... use $result
     }
 
     private function subProcess2()

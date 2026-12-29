@@ -1,6 +1,6 @@
 {
   "name": "dev-conventions",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "Coding convention skills for PHP8, Go, Flutter, TypeScript, and Angular projects: general class/struct member ordering, plus Go clean architecture, Yii2 and Angular application architecture conventions.",
   "author": {
     "name": "erdosam",

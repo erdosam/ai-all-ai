@@ -1,7 +1,7 @@
 ---
 name: yii2-convention
-description: This skill should be used when generating or reviewing PHP code in a Yii2 (advanced template) application — for example when the user asks to "create a use case", "create a business logic model", "add a Yii2 controller action" for a non-CRUD endpoint, "create a Yii2 module", "add a service class", "change an application config value", "register a component", "follow Yii2 convention", or generates code touching a `backend/modules/**/models`, `frontend/modules/**/models`, `console/modules/**/models`, the corresponding `**/controllers` folder, or any `config/main.php`, `config/main-local.php`, or `environments/` file.
-version: 0.5.1
+description: This skill should be used when generating or reviewing PHP code in a Yii2 (advanced template) application — for example when the user asks to "create a use case", "create a business logic model", "add a Yii2 controller action" for a non-CRUD endpoint, "create a Yii2 module", "add a service class", "call a vendor/third-party API", "upload to cloud storage", "change an application config value", "register a component", "follow Yii2 convention", or generates code touching a `backend/modules/**/models`, `frontend/modules/**/models`, `console/modules/**/models`, the corresponding `**/controllers` or `**/services` folder, or any `config/main.php`, `config/main-local.php`, or `environments/` file.
+version: 0.6.0
 ---
 
 # Yii2 Application Convention
@@ -26,6 +26,26 @@ A module groups features that share a purpose (e.g. `loyalty`, covering collect,
 
 ### Service
 A service handles non-business logic: external I/O such as cloud storage uploads or third-party API calls. Inject services into use cases through `__construct()`.
+
+Every service method that returns a result obtained from a vendor — an HTTP call to a third-party API, a cloud storage operation, any outbound request — returns a **3-tuple**, the same three positions on success and on failure:
+
+```php
+[bool $success, mixed $result, int $statusCode]
+```
+
+- `$success` — `true` when the call succeeded, `false` when it failed.
+- `$result` — the decoded response payload on success; the error message on failure.
+- `$statusCode` — the vendor's HTTP status code, taken from the response on success and from the thrown exception's response on failure.
+
+Such a method does not throw and does not return a bare payload. Wrap the request in `try`/`catch`, log the failure with `Yii::error($message, "service")`, and return the failure tuple. The caller always destructures the same three positions:
+
+```php
+[$ok, $data, $statusCode] = $this->vendorService->fetchSomethingFromVendor($params);
+```
+
+The vendor's status code is reported, not re-thrown: the calling use case decides whether a failed vendor call is a business error (`addError()`), and the controller alone decides the status the endpoint returns. A vendor's 404 is not automatically the endpoint's 404.
+
+Generate services following `examples/service.php`.
 
 ### Constructor property promotion (PHP8)
 Any class extending `yii\base\BaseObject` — directly, or via `Component`/`Model`, which covers both Service and Use Case classes — declares its injected dependencies as typed, `private`, promoted constructor properties, instead of separate property declarations with manual assignment. Keep the trailing `$config = []` parameter and forward it to `parent::__construct($config)`, since `Yii::createObject()` and Yii2's `Yii::configure()` mechanism rely on it:
@@ -98,3 +118,4 @@ Generate controllers following `examples/controller.php`.
 - `examples/business-logic-model.php` — use case template (attributes, `rules()`, `execute()`, `toArray()`).
 - `examples/controller.php` — controller template with `AccessControl` and `VerbFilter`.
 - `examples/model-test.php` — Codeception unit test template for a use case.
+- `examples/service.php` — service template: Guzzle client built in the constructor, vendor call returning the `[success, result, statusCode]` 3-tuple.
